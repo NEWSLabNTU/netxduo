@@ -4663,7 +4663,7 @@ struct nx_bsd_sockaddr_in6
             {
                 if(iov -> iov_len > (header_size - bytes_copied))
                 {
-                    memcpy(iov -> iov_base, (VOID*)((UINT)(packet_ptr -> nx_packet_ip_header) + bytes_copied), (UINT)(header_size - bytes_copied)); /* Use case of memcpy is verified. */
+                    memcpy(iov -> iov_base, (VOID*)((ULONG)(packet_ptr -> nx_packet_ip_header) + bytes_copied), (UINT)(header_size - bytes_copied)); /* Use case of memcpy is verified. */
                     buffer_used = (header_size - bytes_copied);
                     bytes_copied += (header_size - bytes_copied);
 
@@ -4671,7 +4671,7 @@ struct nx_bsd_sockaddr_in6
                 }
                 else
                 {
-                    memcpy(iov -> iov_base, (VOID*)((UINT)(packet_ptr -> nx_packet_ip_header) + bytes_copied), iov -> iov_len); /* Use case of memcpy is verified. */
+                    memcpy(iov -> iov_base, (VOID*)((ULONG)(packet_ptr -> nx_packet_ip_header) + bytes_copied), iov -> iov_len); /* Use case of memcpy is verified. */
                     bytes_copied += iov -> iov_len;
                     iovlen--;
                     iov++;
@@ -4688,7 +4688,7 @@ struct nx_bsd_sockaddr_in6
     while(iovlen)
     {
         /* Copy the packet data into the supplied buffer.  */
-        status =  nx_packet_data_extract_offset(packet_ptr, offset + bytes_copied, (VOID*)((UINT)(iov -> iov_base) + buffer_used), (ULONG) (iov -> iov_len - buffer_used), &bytes_received);
+        status =  nx_packet_data_extract_offset(packet_ptr, offset + bytes_copied, (VOID*)((ULONG)(iov -> iov_base) + buffer_used), (ULONG) (iov -> iov_len - buffer_used), &bytes_received);
 
         /* Check for an error.  */
         if (status)

@@ -186,6 +186,14 @@ NX_PACKET *working_packet_ptr;
             bytes_to_copy = remaining_bytes;
         }
 
+        /* Safety check: verify source pointer is within packet bounds */
+        if (source_ptr == NX_NULL || bytes_to_copy == 0 ||
+            source_ptr < working_packet_ptr->nx_packet_prepend_ptr ||
+            (source_ptr + bytes_to_copy) > working_packet_ptr->nx_packet_append_ptr)
+        {
+            return(NX_PACKET_OFFSET_ERROR);
+        }
+
         /* Copy data from this packet.  */
         memcpy(destination_ptr, source_ptr, bytes_to_copy); /* Use case of memcpy is verified. lgtm[cpp/banned-api-usage-required-any] */
 
