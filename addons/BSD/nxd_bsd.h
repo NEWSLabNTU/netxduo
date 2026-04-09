@@ -968,7 +968,7 @@ typedef struct NX_BSD_SOCKET_STRUCT
     UINT                nx_bsd_socket_received_packet_count_max;
     ULONG               nx_bsd_socket_received_packet_offset;
     INT                 nx_bsd_socket_source_port;
-    ULONG               nx_bsd_socket_local_bind_interface;
+    ALIGN_TYPE          nx_bsd_socket_local_bind_interface;
     UINT                nx_bsd_socket_local_bind_interface_index;
     NXD_ADDRESS         nx_bsd_socket_source_ip_address;
     NXD_ADDRESS         nx_bsd_socket_peer_ip;

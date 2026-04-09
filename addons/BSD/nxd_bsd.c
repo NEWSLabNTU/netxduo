@@ -2020,7 +2020,7 @@ INT                 address_conflict;
                    (nx_bsd_default_ip -> nx_ip_interface[if_index].nx_interface_ip_address == local_addr))
                 {
 
-                    bsd_socket_ptr -> nx_bsd_socket_local_bind_interface = (ULONG)(&nx_bsd_default_ip -> nx_ip_interface[if_index]);
+                    bsd_socket_ptr -> nx_bsd_socket_local_bind_interface = (ALIGN_TYPE)(&nx_bsd_default_ip -> nx_ip_interface[if_index]);
                     bsd_socket_ptr -> nx_bsd_socket_local_bind_interface_index = (UINT)if_index;
                     break;
                 }
@@ -2061,7 +2061,7 @@ INT                 address_conflict;
                    (nx_bsd_default_ip -> nx_ipv6_address[if_index].nxd_ipv6_address[3] == ipv6_addr[3]))
                 {
 
-                    bsd_socket_ptr -> nx_bsd_socket_local_bind_interface = (ULONG)(&nx_bsd_default_ip -> nx_ipv6_address[if_index]);
+                    bsd_socket_ptr -> nx_bsd_socket_local_bind_interface = (ALIGN_TYPE)(&nx_bsd_default_ip -> nx_ipv6_address[if_index]);
 
                     bsd_socket_ptr -> nx_bsd_socket_local_bind_interface_index = (UINT)if_index;
                     break;
@@ -2076,7 +2076,7 @@ INT                 address_conflict;
     UINT if_index;
 
         if_index = (UINT)(((struct nx_bsd_sockaddr_ll *)localAddress) -> sll_ifindex);
-        bsd_socket_ptr -> nx_bsd_socket_local_bind_interface = (ULONG)(&nx_bsd_default_ip -> nx_ip_interface[if_index]);
+        bsd_socket_ptr -> nx_bsd_socket_local_bind_interface = (ALIGN_TYPE)(&nx_bsd_default_ip -> nx_ip_interface[if_index]);
         bsd_socket_ptr -> nx_bsd_socket_local_bind_interface_index = if_index;
     }
 #endif /* NX_BSD_RAW_SUPPORT */
@@ -3645,7 +3645,6 @@ INT  nx_bsd_send(INT sockID, const CHAR *msg, INT msgLength, INT flags)
 
 NX_BSD_SOCKET *bsd_socket_ptr;
 
-
     /* Check for invalid socket IDd.  */
     if ((sockID < NX_BSD_SOCKFD_START) || (sockID >= (NX_BSD_SOCKFD_START + NX_BSD_MAX_SOCKETS)))
     {
@@ -4663,7 +4662,7 @@ struct nx_bsd_sockaddr_in6
             {
                 if(iov -> iov_len > (header_size - bytes_copied))
                 {
-                    memcpy(iov -> iov_base, (VOID*)((ULONG)(packet_ptr -> nx_packet_ip_header) + bytes_copied), (UINT)(header_size - bytes_copied)); /* Use case of memcpy is verified. */
+                    memcpy(iov -> iov_base, (VOID*)((ALIGN_TYPE)(packet_ptr -> nx_packet_ip_header) + bytes_copied), (UINT)(header_size - bytes_copied)); /* Use case of memcpy is verified. */
                     buffer_used = (header_size - bytes_copied);
                     bytes_copied += (header_size - bytes_copied);
 
@@ -4671,7 +4670,7 @@ struct nx_bsd_sockaddr_in6
                 }
                 else
                 {
-                    memcpy(iov -> iov_base, (VOID*)((ULONG)(packet_ptr -> nx_packet_ip_header) + bytes_copied), iov -> iov_len); /* Use case of memcpy is verified. */
+                    memcpy(iov -> iov_base, (VOID*)((ALIGN_TYPE)(packet_ptr -> nx_packet_ip_header) + bytes_copied), iov -> iov_len); /* Use case of memcpy is verified. */
                     bytes_copied += iov -> iov_len;
                     iovlen--;
                     iov++;
@@ -4688,7 +4687,7 @@ struct nx_bsd_sockaddr_in6
     while(iovlen)
     {
         /* Copy the packet data into the supplied buffer.  */
-        status =  nx_packet_data_extract_offset(packet_ptr, offset + bytes_copied, (VOID*)((ULONG)(iov -> iov_base) + buffer_used), (ULONG) (iov -> iov_len - buffer_used), &bytes_received);
+        status =  nx_packet_data_extract_offset(packet_ptr, offset + bytes_copied, (VOID*)((ALIGN_TYPE)(iov -> iov_base) + buffer_used), (ULONG) (iov -> iov_len - buffer_used), &bytes_received);
 
         /* Check for an error.  */
         if (status)
@@ -8467,14 +8466,14 @@ UINT                    master_socket_index;
     if(nx_bsd_socket_array[bsd_socket_index].nx_bsd_socket_family == AF_INET)
     {
         /* IPv4 case */
-        nx_bsd_socket_array[bsd_socket_index].nx_bsd_socket_local_bind_interface = (ULONG)socket_ptr -> nx_tcp_socket_connect_interface;
+        nx_bsd_socket_array[bsd_socket_index].nx_bsd_socket_local_bind_interface = (ALIGN_TYPE)socket_ptr -> nx_tcp_socket_connect_interface;
     }
 #endif /* NX_DISABLE_IPV4 */
 #ifdef FEATURE_NX_IPV6
     if(nx_bsd_socket_array[bsd_socket_index].nx_bsd_socket_family == AF_INET6)
     {
         /* IPv6 */
-        nx_bsd_socket_array[bsd_socket_index].nx_bsd_socket_local_bind_interface = (ULONG)socket_ptr -> nx_tcp_socket_ipv6_addr;
+        nx_bsd_socket_array[bsd_socket_index].nx_bsd_socket_local_bind_interface = (ALIGN_TYPE)socket_ptr -> nx_tcp_socket_ipv6_addr;
     }
 #endif
     /* Determine if the BSD socket is server socket. */
@@ -10586,8 +10585,8 @@ NX_INTERFACE   *interface_ptr;
             {
                 wildcard_match = bsd_ptr;
             }
-            else if(((ULONG)(interface_ptr) == bsd_ptr -> nx_bsd_socket_local_bind_interface) ||
-                    ((ULONG)(packet_ptr -> nx_packet_address.nx_packet_ipv6_address_ptr) == bsd_ptr -> nx_bsd_socket_local_bind_interface))
+            else if(((ALIGN_TYPE)(interface_ptr) == bsd_ptr -> nx_bsd_socket_local_bind_interface) ||
+                    ((ALIGN_TYPE)(packet_ptr -> nx_packet_address.nx_packet_ipv6_address_ptr) == bsd_ptr -> nx_bsd_socket_local_bind_interface))
             {
 
                 receiver_match = bsd_ptr;
@@ -10830,8 +10829,8 @@ NX_INTERFACE   *interface_ptr;
 
                 wildcard_match = search_index;
             }
-            else if(((ULONG)(interface_ptr) == bsd_socket_ptr -> nx_bsd_socket_local_bind_interface) ||
-                    ((ULONG)(packet_ptr -> nx_packet_address.nx_packet_ipv6_address_ptr) == bsd_socket_ptr -> nx_bsd_socket_local_bind_interface))
+            else if(((ALIGN_TYPE)(interface_ptr) == bsd_socket_ptr -> nx_bsd_socket_local_bind_interface) ||
+                    ((ALIGN_TYPE)(packet_ptr -> nx_packet_address.nx_packet_ipv6_address_ptr) == bsd_socket_ptr -> nx_bsd_socket_local_bind_interface))
             {
 
                 receiver_match = search_index;
@@ -13390,7 +13389,7 @@ NX_BSD_SOCKET *bsd_ptr;
         if((nx_bsd_socket_array[i].nx_bsd_socket_status_flags & NX_BSD_SOCKET_IN_USE) &&
                 (nx_bsd_socket_array[i].nx_bsd_socket_family == AF_PACKET) &&
                 ((nx_bsd_socket_array[i].nx_bsd_socket_local_bind_interface == NX_BSD_LOCAL_IF_INADDR_ANY) ||
-                 (nx_bsd_socket_array[i].nx_bsd_socket_local_bind_interface == (ULONG)(packet_ptr -> nx_packet_ip_interface))))
+                 (nx_bsd_socket_array[i].nx_bsd_socket_local_bind_interface == (ALIGN_TYPE)(packet_ptr -> nx_packet_ip_interface))))
         {
             sockid = i;
         }
@@ -13505,7 +13504,7 @@ NX_BSD_SOCKET *bsd_ptr;
         if((nx_bsd_socket_array[i].nx_bsd_socket_status_flags & NX_BSD_SOCKET_IN_USE) &&
                 (nx_bsd_socket_array[i].nx_bsd_socket_family == AF_PACKET) &&
                 ((nx_bsd_socket_array[i].nx_bsd_socket_local_bind_interface == NX_BSD_LOCAL_IF_INADDR_ANY) ||
-                 (nx_bsd_socket_array[i].nx_bsd_socket_local_bind_interface == (ULONG)(packet_ptr -> nx_packet_ip_interface))))
+                 (nx_bsd_socket_array[i].nx_bsd_socket_local_bind_interface == (ALIGN_TYPE)(packet_ptr -> nx_packet_ip_interface))))
         {
             sockid = i;
         }
