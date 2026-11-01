@@ -5360,6 +5360,83 @@ UINT                 index;
 
 /**************************************************************************/
 /*                                                                        */
+/*  FUNCTION                                                              */
+/*                                                                        */
+/*    nx_bsd_socket_set_rx_notify                                         */
+/*                                                                        */
+/*  DESCRIPTION                                                           */
+/*                                                                        */
+/*    nano-ros patch. Installs (rx_notify != NULL) or removes the         */
+/*    socket's receive notification. rx_notify(arg) is called from the    */
+/*    IP thread, owning the BSD mutex, each time a packet is queued on    */
+/*    the socket, so it must only signal and never call back into the     */
+/*    BSD layer. If data is already queued when it is installed, it is    */
+/*    called once before this returns. Once a removal returns, the        */
+/*    previous notification is never called again.                       */
+/*                                                                        */
+/*  OUTPUT                                                                */
+/*                                                                        */
+/*    0                                     Success                       */
+/*    NX_SOC_ERROR                          Bad socket (errno set)        */
+/*                                                                        */
+/**************************************************************************/
+INT nx_bsd_socket_set_rx_notify(INT sockID, VOID (*rx_notify)(VOID *arg), VOID *arg)
+{
+
+NX_BSD_SOCKET   *bsd_socket_ptr;
+UINT            status;
+UINT            pending;
+
+    /* Check for invalid socket ID. */
+    if ((sockID < NX_BSD_SOCKFD_START) || (sockID >= (NX_BSD_SOCKFD_START + NX_BSD_MAX_SOCKETS)))
+    {
+
+        nx_bsd_set_errno(EBADF);
+        NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
+        return NX_SOC_ERROR;
+    }
+
+    /* Normalize the socket ID to our array. */
+    sockID =  sockID - NX_BSD_SOCKFD_START;
+    bsd_socket_ptr =  &nx_bsd_socket_array[sockID];
+
+    /* The receive paths call the notification owning this mutex. */
+    status =  tx_mutex_get(nx_bsd_protection_ptr, NX_BSD_TIMEOUT);
+    if (status != NX_SUCCESS)
+    {
+
+        nx_bsd_set_errno(EACCES);
+        NX_BSD_ERROR(NX_BSD_MUTEX_ERROR, status);
+        return NX_SOC_ERROR;
+    }
+
+    if (!(bsd_socket_ptr -> nx_bsd_socket_status_flags & NX_BSD_SOCKET_IN_USE))
+    {
+
+        tx_mutex_put(nx_bsd_protection_ptr);
+        nx_bsd_set_errno(EBADF);
+        NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
+        return NX_SOC_ERROR;
+    }
+
+    bsd_socket_ptr -> nx_bsd_socket_rx_notify =  rx_notify;
+    bsd_socket_ptr -> nx_bsd_socket_rx_notify_arg =  arg;
+    pending =  (bsd_socket_ptr -> nx_bsd_socket_received_packet != NX_NULL);
+
+    tx_mutex_put(nx_bsd_protection_ptr);
+
+    /* Data that arrived before the install is not lost to it. */
+    if (rx_notify && pending)
+    {
+        rx_notify(arg);
+    }
+
+    return(0);
+}
+
+
+/**************************************************************************/
+/*                                                                        */
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    fcntl                                               PORTABLE C      */
@@ -8377,6 +8454,13 @@ UINT                    bsd_socket_index;
     /* Check the suspended socket list for one ready to receive or send packets. */
     nx_bsd_select_wakeup(bsd_socket_index, FDSET_READ);
 
+    /* Tell the socket's owner, if it asked to be told (see
+       nx_bsd_udp_packet_received). */
+    if (nx_bsd_socket_array[bsd_socket_index].nx_bsd_socket_rx_notify)
+    {
+        nx_bsd_socket_array[bsd_socket_index].nx_bsd_socket_rx_notify(
+            nx_bsd_socket_array[bsd_socket_index].nx_bsd_socket_rx_notify_arg);
+    }
 
     return;
 }
@@ -10714,6 +10798,14 @@ NX_INTERFACE   *interface_ptr;
     bsd_ptr -> nx_bsd_socket_received_packet_count++;
 
     nx_bsd_select_wakeup((UINT)(bsd_ptr -> nx_bsd_socket_id), FDSET_READ);
+
+    /* Tell the socket's owner, if it asked to be told. The caller owns the
+       BSD mutex, which nx_bsd_socket_set_rx_notify() also takes, so the
+       notification read here cannot be one that was already removed. */
+    if (bsd_ptr -> nx_bsd_socket_rx_notify)
+    {
+        bsd_ptr -> nx_bsd_socket_rx_notify(bsd_ptr -> nx_bsd_socket_rx_notify_arg);
+    }
 
     return;
 }

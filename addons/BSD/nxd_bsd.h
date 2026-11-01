@@ -1003,6 +1003,12 @@ typedef struct NX_BSD_SOCKET_STRUCT
     INT                 nx_bsd_socket_sll_ifindex;
 #endif /* defined(NX_BSD_RAW_SUPPORT) || defined(NX_BSD_RAW_PPPOE_SUPPORT) */
 
+    /* Receive notification installed by nx_bsd_socket_set_rx_notify().
+       Called each time a packet is queued on this socket. Cleared with the
+       rest of the socket when it is created or closed. */
+    VOID                (*nx_bsd_socket_rx_notify)(VOID *arg);
+    VOID                *nx_bsd_socket_rx_notify_arg;
+
 } NX_BSD_SOCKET;
 
 
@@ -1037,6 +1043,7 @@ INT  nx_bsd_select(INT nfds, nx_bsd_fd_set *readfds, nx_bsd_fd_set *writefds, nx
 INT  nx_bsd_soc_close( INT sockID);
 INT  nx_bsd_socket(INT protocolFamily, INT type, INT protocol);
 INT  nx_bsd_fcntl(INT sock_ID, UINT flag_type, UINT f_options);
+INT  nx_bsd_socket_set_rx_notify(INT sockID, VOID (*rx_notify)(VOID *arg), VOID *arg);
 INT  nx_bsd_getsockopt(INT sockID, INT option_level, INT option_name, VOID *option_value, INT *option_length);
 INT  nx_bsd_setsockopt(INT sockID, INT option_level, INT option_name, const VOID *option_value, INT option_length);
 INT  nx_bsd_getaddrinfo(const CHAR *node, const CHAR *service, const struct nx_bsd_addrinfo *hints, struct nx_bsd_addrinfo **res);
